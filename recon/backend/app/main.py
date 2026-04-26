@@ -32,7 +32,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("recon")
 
-DATABASE_URL = "sqlite:///./recon.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./recon.db")
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -46,8 +46,13 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Reconciliation API", lifespan=lifespan)
 
+# In production set ALLOWED_ORIGIN=https://your-app.vercel.app
+# In dev, the regex covers any localhost port automatically.
+_allowed_origins = [o for o in os.getenv("ALLOWED_ORIGIN", "").split(",") if o]
+
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=_allowed_origins,
     allow_origin_regex=r"http://localhost:\d+",
     allow_credentials=True,
     allow_methods=["*"],
